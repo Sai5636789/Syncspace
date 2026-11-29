@@ -145,7 +145,7 @@ describe('ChatStompService', () => {
     return client;
   }
 
-  it('connects with the bearer token and subscribes to message, typing, and presence topics', () => {
+  it('connects with the bearer token and subscribes to message, typing, presence, tasks, and notification topics', () => {
     const client = connectAndFire();
     expect(client.activated).toBe(true);
     expect(client.heartbeatIncoming).toBe(10000);
@@ -154,6 +154,8 @@ describe('ChatStompService', () => {
       '/topic/workspaces/ws-1/messages',
       '/topic/workspaces/ws-1/typing',
       '/topic/workspaces/ws-1/presence',
+      '/topic/workspaces/ws-1/tasks',
+      '/user/queue/notifications',
     ]);
   });
 
@@ -179,6 +181,32 @@ describe('ChatStompService', () => {
     expect(seen).toHaveLength(2);
   });
 
+  it('emits task events on the tasks topic, deduplicated by eventId', () => {
+    const client = connectAndFire();
+    const seen: WsEnvelope[] = [];
+    service.taskEvents$.subscribe((event) => seen.push(event));
+    const frame = envelope('evt-t1', 'TASK_CREATED', {
+      task: { id: 't-1', workspaceId: 'ws-1', title: 'Ship it', status: 'TODO', version: 0 },
+    });
+    client.fireFrame('/topic/workspaces/ws-1/tasks', frame);
+    client.fireFrame('/topic/workspaces/ws-1/tasks', frame);
+    expect(seen).toHaveLength(1);
+    expect(seen[0].eventType).toBe('TASK_CREATED');
+  });
+
+  it('emits notification events on the user queue, deduplicated by eventId', () => {
+    const client = connectAndFire();
+    const seen: WsEnvelope[] = [];
+    service.notificationEvents$.subscribe((event) => seen.push(event));
+    const frame = envelope('evt-n1', 'NOTIFICATION_CREATED', {
+      notification: { id: 'n-1', type: 'TASK_ASSIGNED', title: 'Task assigned to you' },
+    });
+    client.fireFrame('/user/queue/notifications', frame);
+    client.fireFrame('/user/queue/notifications', frame);
+    expect(seen).toHaveLength(1);
+    expect(seen[0].eventType).toBe('NOTIFICATION_CREATED');
+  });
+
   it('reconnects with backoff, re-subscribes, and emits reconnected$', async () => {
     const first = connectAndFire();
     const reconnected: void[] = [];
@@ -193,6 +221,8 @@ describe('ChatStompService', () => {
       '/topic/workspaces/ws-1/messages',
       '/topic/workspaces/ws-1/typing',
       '/topic/workspaces/ws-1/presence',
+      '/topic/workspaces/ws-1/tasks',
+      '/user/queue/notifications',
     ]);
     expect(reconnected).toHaveLength(1);
   });

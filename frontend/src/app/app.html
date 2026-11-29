@@ -11,6 +11,7 @@
     }
   </span>
   @if (auth.isAuthenticated) {
+    <app-notification-bell />
     <a mat-button routerLink="/dashboard">Dashboard</a>
     <button mat-button [matMenuTriggerFor]="userMenu">
       <mat-icon>account_circle</mat-icon>

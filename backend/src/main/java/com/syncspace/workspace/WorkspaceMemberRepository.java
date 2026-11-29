@@ -13,6 +13,8 @@ public interface WorkspaceMemberRepository extends JpaRepository<WorkspaceMember
 
     List<WorkspaceMember> findByWorkspaceId(UUID workspaceId);
 
+    long countByWorkspaceId(UUID workspaceId);
+
     @Query("select m.workspace from WorkspaceMember m where m.user.id = :userId")
     List<Workspace> findWorkspacesByUserId(UUID userId);
 

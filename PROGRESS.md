@@ -447,6 +447,122 @@ Final verification on the merged tree (Nov 26, 2026):
   list (the page re-reads from REST on open; no STOMP subscription
   to the documents topic yet).
 
+### Kanban + Notifications + Dashboard — COMPLETE Nov 29, 2026 (5 commits, branch `feature/kanban-notifications`)
+
+All five Day 4 commits, in order:
+
+1. `cef2bd5` render-fix: add zone.js polyfill so the app boots in a real
+   browser (the 3 uncommitted files from the Nov 26 screenshot session:
+   `frontend/angular.json`, `package.json`, `package-lock.json`)
+2. `5ee98b2` kanban-backend: tasks with optimistic locking, activity log,
+   and live events (Flyway V4: `tasks` + `task_activity`)
+3. `0db71ef` kanban-frontend: drag-and-drop board, live task events,
+   auth-guard reload fix (guard now waits for session restore via
+   `APP_INITIALIZER` instead of racing it)
+4. `e64911f` notifications + dashboard: persisted notifications, live
+   bell, real dashboard metrics (Flyway V5: `notifications`)
+5. `tests + docs + delivery` (this commit): Playwright multi-user E2E,
+   k6 WebSocket load script, docs + README updates, kanban duplicate-card
+   fix (see below)
+
+Final verification on the merged tree (Nov 29, 2026):
+
+- Backend `./mvnw test`: **118/118 pass** (99 Day 3 + 19 new: tasks
+  service/integration 10, notifications service/integration 6,
+  dashboard service/integration 3).
+- Frontend `npm run build`: passes (initial 742.48 kB, warning only;
+  board lazy chunk 142.66 kB, editor 548.53 kB). `npm test`:
+  **94/94 pass** (72 Day 3 + 22 new: kanban 7, task service 3, auth
+  guard 2, stomp tasks topic 1, notification service 2, dashboard
+  service 1, notification bell 4, dashboard stats 1, app shell 1).
+- Collab server `npm test`: **6/6 pass** (unchanged).
+- Playwright E2E (`tests/e2e`, against the live stack — backend :8080
+  + collab :3001 + Angular dev server :4200, real Postgres/Redis):
+  **2/2 specs pass** — landing smoke + the plan §23 multi-user
+  scenario (Ana + Ben in separate browser contexts: register, create
+  workspace, join via invitation, edit one document concurrently with
+  identical convergence, exchange a chat message, create a task, drag
+  it to In Progress live on both screens, close Ben's tab and reconnect
+  with all state intact, Carol blocked: channels API 404 + chat page
+  shows "Could not load the channels."). Invitations have no UI yet,
+  so invite/accept in the spec go through the API; everything else is
+  browser-driven.
+- Real-browser render check (headless Chromium, screenshots in
+  `work/screenshots/`): landing → login → dashboard → chat → documents
+  → editor → board → notifications, **zero console errors**.
+  `08-kanban.png` (board with tasks in To Do + Completed),
+  `09-notifications.png` (bell menu open: 3 notifications, Mark all
+  read), `10-dashboard.png` (stats card: 2 members, 1 document, 1
+  pending / 1 completed, recent activity). The bell badge showed 3;
+  Mark all read drove the unread count to 0. Material icons still
+  render as clipped ligature text in headless Chromium (VM font issue,
+  same as Nov 26) — cosmetic only.
+- Backend restart persistence: backend killed and restarted;
+  afterwards the Render WS workspace still held both tasks
+  ("Ship the launch" TODO, "Write release notes" COMPLETED), the
+  "Launch plan" document with 19 Yjs updates, dashboard counts
+  (2 members, 1 document, 1 pending, 1 completed, 3 activity rows),
+  and the board rendered both tasks in the browser.
+- **k6 load test: MEASURED Nov 29, 2026 (retry after Sai's go-ahead).**
+  k6 v2.4.0, `tests/load/websocket.js` (STOMP connect + subscribe + one
+  chat-message round trip per VU; 20 s ramp, 40 s hold, 10 s ramp-down).
+  Each run used a fresh JWT for a real member (`k6load@example.com`,
+  OWNER of workspace "Load Test", seeded `general` channel). All three
+  levels ran detached to completion on the Day 4 tree; all thresholds
+  passed (`ws_message_delivery p(95)<1000`, `ws_connect_failed
+  rate<0.05`, `ws_send_failed rate<0.01`). Raw logs:
+  `tests/load/results/k6-10vu-v3.log`, `k6-50vu.log`, `k6-100vu.log`.
+  | VUs | iterations (0 interrupted) | throughput | delivery avg / med / p95 / max | connect avg / p95 | send failures |
+  |----|---------------------------|------------|--------------------------------|-------------------|---------------|
+  | 10 | 544 (7.8/s) | 7.8 it/s | 8.8 / 8 / 14 / 119 ms | 2.8 / 4.0 ms | 0 |
+  | 50 | 2,737 (38.7/s) | 38.7 it/s | 7.5 / 6 / 14 / 85 ms | 2.8 / 5.0 ms | 0 |
+  | 100 | 5,370 (76.0/s) | 76.0 it/s | 18.7 / 7 / 87 / 274 ms | 5.8 / 20.1 ms | 0 |
+  Checks 100% at every level (5,370/5,370 at 100 VU); connect failures
+  0 at every level. Messages persisted in PostgreSQL exactly match the
+  iteration counts (544 + 2,737 + 5,370 = 8,651 rows in the test
+  channel). Backend CPU sampled mid-run: ~2% (10 VU), ~3% (50 VU),
+  ~5% (100 VU); load average stayed under 0.8. Note the tail
+  degradation at 100 VU (delivery p95 14 ms → 87 ms, max 274 ms):
+  all VUs subscribe to the same topic, so each broadcast fans out to
+  ~100 subscribers — expected, and still far inside the 1,000 ms
+  threshold. Reconnect behavior was not stressed beyond the scenario
+  (sessions close on echo; no reconnects occurred — 0 interrupted
+  iterations at every level).
+- Three script bugs were found and fixed during the retry (all in
+  `tests/load/websocket.js`, uncommitted, header comments record
+  them): (1) the message was sent inside a `socket.setTimeout(...,
+  3000)` callback, but k6 closes the socket when that timeout fires,
+  so sessions always ended at 3 s and no echo was ever measured;
+  (2) the CONNECT frame carried only the `Authorization` header —
+  Spring's STOMP handler silently drops a CONNECT with no
+  `accept-version` header (verified by a Node A/B probe:
+  Authorization-only CONNECT → no reply in 6 s; same frame plus
+  `accept-version` + `heart-beat` → CONNECTED in ~10 ms; the HTTP
+  Authorization header on the upgrade was ruled out as a cause);
+  (3) the idempotency key was `k6-<vu>-<timestamp>`, not a UUID, so
+  the server rejected every SEND (VALIDATION_FAILED on
+  `/user/queue/errors`, which the script never subscribed to) and
+  nothing was persisted. The earlier failed-attempt logs
+  (`k6-10vu.log`, `k6-10vu-fixed.log`, `k6-10vu-v2.log`) document
+  these failures — do not quote numbers from them.
+- Real bug found by the E2E and fixed in this slice: creating a task
+  showed the card **twice** in the creator's board while the database
+  held one row. Cause: the `TASK_CREATED` broadcast can arrive before
+  the POST response, and `createTask()` appended the POST result
+  blindly while the broadcast handler deduped by id. Fix: the POST
+  result now goes through the same `applyLocalUpdate()` dedupe.
+  Chat does not have this bug (`mergeMessages` dedupes by id and by
+  `clientMessageId`); documents have no broadcast subscription, so
+  no race there.
+- E2E lessons recorded in the spec: Playwright's `dragTo` moves too
+  fast for CDK drag-and-drop to start in headless Chromium — the spec
+  uses a stepped manual mouse drag (10 steps, 60 ms apart). The
+  refresh token lives in `sessionStorage` (per-tab by design), so a
+  new tab after closing Ben's page must log in again; the spec does
+  that instead of assuming the session survives.
+- Not verified live in this VM: `docker compose up` (containers
+  blocked), multi-instance Redis fan-out.
+
 ## Architecture decisions
 
 - **Modular monolith + dedicated Yjs service.** Spring Boot owns business
@@ -537,10 +653,10 @@ Final verification on the merged tree (Nov 26, 2026):
 - **Whole-family refresh-token revocation on reuse is not implemented** —
   reuse of a revoked token is rejected with 401, but sibling tokens are not
   revoked.
-- **Frontend bundle budget warning:** initial bundle 662.86 kB vs the
+- **Frontend bundle budget warning:** initial bundle 742.48 kB vs the
   500 kB budget (Angular Material + chat code + presence; the editor
-  itself is lazy-loaded in a separate 545.87 kB chunk). Warning only;
-  the build passes.
+  itself is lazy-loaded in a separate 548.53 kB chunk, the board in a
+  142.66 kB chunk). Warning only; the build passes.
 - **A rename by another user does not live-update the documents
   list** — the page re-reads from REST on open. The backend broadcasts
   `DOCUMENT_UPDATED`, but no STOMP subscription to the documents topic
@@ -551,13 +667,13 @@ Final verification on the merged tree (Nov 26, 2026):
   instances; single-instance publish to `syncspace-events` was captured
   with `redis-cli subscribe`, and local broadcast + resume-after-Redis-down
   were verified — see the Nov 25 verification log).
-- **GitHub: Day 1 + Day 2 fully merged Nov 24–25, 2026.**
-  All 10 Day 1 + Day 2 commits are on `main` (HEAD `17a6fa67`), PRs #5,
-  #6, #12, #13 merged, issues #1–#4 and #7–#11 closed, 0 open issues.
-  Day 3 (5 commits, branch `feature/collaborative-docs`) is built and
-  verified locally and awaits its push. Note: the connector pushes file
-  snapshots, not git history, so the 5 local commits appear as snapshot
-  commits on GitHub.
+- **GitHub: Days 1–3 fully merged Nov 24–26, 2026.**
+  All 15 Day 1–3 commits are on `main` (HEAD `b8d26f92`), PRs #5,
+  #6, #12, #13, #19 merged, issues #1–#4, #7–#11, #14–#18 closed,
+  0 open issues. Day 4 (5 commits, branch `feature/kanban-notifications`)
+  is built and verified locally and awaits its push on Sai's approval.
+  Note: the connector pushes file snapshots, not git history, so the 5
+  local commits appear as snapshot commits on GitHub.
 
 ## Verification log
 

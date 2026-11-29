@@ -247,16 +247,103 @@ below ADMIN, `404` for an unknown message id.
 
 ## Tasks (implemented with the Kanban slice)
 
+Tasks live in one of four columns — `TODO`, `IN_PROGRESS`, `IN_REVIEW`,
+`COMPLETED` — and carry `title`, optional `description`, `priority`
+(`LOW` / `MEDIUM` / `HIGH` / `URGENT`), optional `assigneeId` (must be a
+workspace member), optional `dueDate`, and `position` (fractional ordering
+within a column; a new task appends at `max + 1024`, a drag between two
+tasks takes the midpoint). Every task has a `version` for optimistic
+locking: `PUT` must send the version the client last saw; a stale version
+gets `409 Conflict` and the client re-reads the list. Task events
+(`TASK_CREATED` / `TASK_UPDATED` / `TASK_DELETED`) are published to
+`/topic/workspaces/{workspaceId}/tasks` only after the database commit.
+Creating, assigning, or moving a task also writes a row to `task_activity`
+(the dashboard's recent-activity feed) and notifies the assignee.
+
 ### GET /workspaces/{workspaceId}/tasks — membership required.
+
+Returns the workspace's tasks ordered by status, then position.
+
 ### POST /workspaces/{workspaceId}/tasks — MEMBER or above.
+
+Body: `{ "title": "…", "description"?: "…", "priority"?: "MEDIUM",
+"assigneeId"?: "<uuid>", "dueDate"?: "2026-12-01" }`. Returns `201` with
+the created task (version 0). Assigning a task notifies the assignee
+(`TASK_ASSIGNED`); assigning to yourself does not.
+
 ### PUT /tasks/{taskId} — MEMBER or above; body includes `version`; stale version → `409`.
+
+Body: `{ "version": 3, "title"?: "…", "description"?: "…",
+"status"?: "IN_PROGRESS", "priority"?: "HIGH", "assigneeId"?: "<uuid>",
+"dueDate"?: "2026-12-01" }`. Omitted fields are left unchanged, except
+`description` / `dueDate` / `assigneeId`, which an explicit `null` clears.
+Moving a task notifies the assignee (`TASK_STATUS`); re-assigning notifies
+the new assignee (`TASK_ASSIGNED`).
+
 ### DELETE /tasks/{taskId} — MEMBER or above (creator or ADMIN+).
 
-## Notifications
+Deletes the task and its activity rows. Returns `204`.
+
+## Notifications (implemented with the notifications slice)
+
+Notifications are persisted in PostgreSQL (`notifications` table) and
+delivered live to `/user/queue/notifications` as `NOTIFICATION_CREATED`
+after the commit. Types: `INVITATION` (a registered user is invited to a
+workspace), `TASK_ASSIGNED`, `TASK_STATUS` (a task assigned to you moved),
+`MENTION` (your display name appears as `@<name>` in a chat message), and
+`DOCUMENT_SHARED` (a document was created in a workspace you belong to).
+The bell in the top bar shows the unread count and the history; opening
+the menu refreshes from REST, and live events prepend while the app is
+connected.
 
 ### GET /notifications?unreadOnly=true — auth required.
+
+Lists the caller's notifications, newest first (page `0`, size `50` by
+default). `unreadOnly=true` returns only unread ones.
+
+### GET /notifications/unread-count — auth required.
+
+Returns `{ "unreadCount": n }`.
+
 ### POST /notifications/{id}/read — auth required.
+
+Marks one notification read. Another user's notification id returns
+`404` (the row is never leaked).
+
 ### POST /notifications/read-all — auth required.
+
+Marks all of the caller's unread notifications read; returns
+`{ "markedRead": n }`.
+
+## Dashboard (implemented with the dashboard slice)
+
+### GET /workspaces/{workspaceId}/dashboard — membership required.
+
+Returns real metrics computed from persisted data only — never invented
+analytics:
+
+```json
+{
+  "workspaceId": "<uuid>",
+  "memberCount": 2,
+  "onlineCount": 1,
+  "documentCount": 3,
+  "activeDocumentCount": 2,
+  "tasksByStatus": { "TODO": 1, "IN_PROGRESS": 1, "IN_REVIEW": 0, "COMPLETED": 2 },
+  "completedTasks": 2,
+  "pendingTasks": 2,
+  "recentActivity": [
+    { "id": "<uuid>", "taskId": "<uuid>", "taskTitle": "Ship it",
+      "actorId": "<uuid>", "actorDisplayName": "Ana", "action": "MOVED",
+      "details": null, "createdAt": "2026-11-29T00:00:00Z" }
+  ]
+}
+```
+
+`onlineCount` counts members whose presence state is `online` (Redis TTL
+45 s, heartbeat every 15 s). `activeDocumentCount` counts documents
+updated in the last 7 days. `recentActivity` is the newest 10 rows of
+`task_activity`.
 
 ## Health and operations
 

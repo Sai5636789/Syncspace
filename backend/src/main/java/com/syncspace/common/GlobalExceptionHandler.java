@@ -1,5 +1,6 @@
 package com.syncspace.common;
 
+import jakarta.persistence.OptimisticLockException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -40,6 +41,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, ApiError>> handleIllegalState(IllegalStateException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("error", new ApiError("CONFLICT", ex.getMessage())));
+    }
+
+    @ExceptionHandler(OptimisticLockException.class)
+    public ResponseEntity<Map<String, ApiError>> handleOptimisticLock(OptimisticLockException ex) {
+        // A concurrent write slipped past the explicit version check
+        // (tasks, documents). The caller must reload and retry.
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", new ApiError("CONFLICT",
+                        "This item was changed by someone else — reload it and try again")));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

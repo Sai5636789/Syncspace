@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.syncspace.auth.User;
 import com.syncspace.common.ForbiddenException;
+import com.syncspace.notifications.NotificationService;
 import com.syncspace.common.NotFoundException;
 import com.syncspace.realtime.RealtimeEvent;
 import com.syncspace.realtime.RealtimeEventPublisher;
@@ -52,6 +53,9 @@ class MessagingServiceTest {
     private WorkspaceMemberRepository members;
 
     @Mock
+    private NotificationService notificationService;
+
+    @Mock
     private RealtimeEventPublisher publisher;
 
     private MessagingService service;
@@ -66,7 +70,7 @@ class MessagingServiceTest {
         ObjectMapper objectMapper = new ObjectMapper()
                 .registerModule(new JavaTimeModule())
                 .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-        service = new MessagingService(channels, messages, channelReads, members, publisher, objectMapper);
+        service = new MessagingService(channels, messages, channelReads, members, notificationService, publisher, objectMapper);
         owner = user("owner@example.com");
         member = user("member@example.com");
         viewer = user("viewer@example.com");

@@ -9,6 +9,8 @@ import { AuthService } from '../../core/services/auth.service';
 import { Workspace, WorkspaceMember, WorkspaceService } from '../../core/services/workspace.service';
 import { PresenceMember } from '../../core/models/presence.model';
 import { PresenceService, formatLastSeen } from '../../core/services/presence.service';
+import { DashboardStats } from '../../core/models/dashboard.model';
+import { DashboardService } from '../../core/services/dashboard.service';
 
 /** How often the dashboard re-reads presence for the selected workspace (REST snapshot, no STOMP here). */
 export const DASHBOARD_PRESENCE_REFRESH_MS = 30000;
@@ -20,6 +22,10 @@ export const DASHBOARD_PRESENCE_REFRESH_MS = 30000;
  * every 30 s while a workspace is selected. This page opens no STOMP
  * connection, so it does not heartbeat itself — its own user appears
  * online only while a workspace view (chat) is open elsewhere.
+ * Selecting a workspace also loads its dashboard metrics (members,
+ * online users, documents, tasks by status, recent activity) from
+ * GET /workspaces/{id}/dashboard — every number comes from persisted
+ * data, nothing is invented.
  */
 @Component({
   selector: 'app-dashboard',
@@ -31,6 +37,7 @@ export class DashboardComponent implements OnDestroy {
   protected readonly auth = inject(AuthService);
   private readonly workspaces = inject(WorkspaceService);
   private readonly presenceService = inject(PresenceService);
+  private readonly dashboardApi = inject(DashboardService);
   private readonly fb = inject(FormBuilder);
 
   protected readonly workspaceList = signal<Workspace[]>([]);
@@ -39,6 +46,7 @@ export class DashboardComponent implements OnDestroy {
   protected readonly selected = signal<Workspace | null>(null);
   protected readonly members = signal<WorkspaceMember[]>([]);
   protected readonly presence = signal<PresenceMember[]>([]);
+  protected readonly stats = signal<DashboardStats | null>(null);
   /**
    * Member roster with presence overlaid from the latest GET /presence
    * snapshot; members missing from the snapshot read offline.
@@ -117,6 +125,7 @@ export class DashboardComponent implements OnDestroy {
       next: (members) => this.members.set(members),
       error: () => this.members.set([]),
     });
+    this.loadStats(workspace.id);
     this.loadPresence(workspace.id);
     this.clearPresenceRefresh();
     this.presenceRefreshTimer = setInterval(
@@ -133,10 +142,18 @@ export class DashboardComponent implements OnDestroy {
           this.selected.set(null);
           this.members.set([]);
           this.presence.set([]);
+          this.stats.set(null);
           this.clearPresenceRefresh();
         }
       },
       error: () => this.error.set('Could not leave the workspace. Try again.'),
+    });
+  }
+
+  private loadStats(workspaceId: string): void {
+    this.dashboardApi.getDashboard(workspaceId).subscribe({
+      next: (stats) => this.stats.set(stats),
+      error: () => this.stats.set(null),
     });
   }
 

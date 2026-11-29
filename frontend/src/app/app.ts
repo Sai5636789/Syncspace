@@ -6,6 +6,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { AuthService } from './core/services/auth.service';
 import { HealthService } from './core/services/health.service';
+import { NotificationBellComponent } from './core/components/notification-bell/notification-bell.component';
 
 /**
  * App shell: top toolbar with the SyncSpace brand, a live backend-status
@@ -14,7 +15,7 @@ import { HealthService } from './core/services/health.service';
  */
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterOutlet, MatButtonModule, MatIconModule, MatMenuModule, MatToolbarModule],
+  imports: [RouterLink, RouterOutlet, MatButtonModule, MatIconModule, MatMenuModule, MatToolbarModule, NotificationBellComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -25,10 +26,8 @@ export class App {
 
   constructor(health: HealthService) {
     health.checkBackend().subscribe((result) => this.backendOk.set(result !== null));
-    const restored = this.auth.restoreSession();
-    if (restored) {
-      restored.subscribe({ error: () => undefined });
-    }
+    // Session restore runs in the APP_INITIALIZER (see app.config.ts),
+    // before the first navigation — not here, where it raced the guard.
   }
 
   protected logout(): void {

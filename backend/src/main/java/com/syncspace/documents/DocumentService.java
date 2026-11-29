@@ -2,6 +2,8 @@ package com.syncspace.documents;
 
 import com.syncspace.common.ForbiddenException;
 import com.syncspace.common.NotFoundException;
+import com.syncspace.notifications.Notification;
+import com.syncspace.notifications.NotificationService;
 import com.syncspace.realtime.RealtimeEvent;
 import com.syncspace.realtime.RealtimeEventPublisher;
 import com.syncspace.workspace.WorkspaceMember;
@@ -39,14 +41,17 @@ public class DocumentService {
 
     private final DocumentRepository documents;
     private final WorkspaceMemberRepository members;
+    private final NotificationService notificationService;
     private final RealtimeEventPublisher publisher;
 
     public DocumentService(
             DocumentRepository documents,
             WorkspaceMemberRepository members,
+            NotificationService notificationService,
             RealtimeEventPublisher publisher) {
         this.documents = documents;
         this.members = members;
+        this.notificationService = notificationService;
         this.publisher = publisher;
     }
 
@@ -66,6 +71,17 @@ public class DocumentService {
         String trimmed = requireTitle(title);
         Document document = documents.save(new Document(
                 membership.getWorkspace(), trimmed, membership.getUser()));
+        // A new document is shared with the whole workspace: every other
+        // member gets a notification (the creator does not notify self).
+        for (WorkspaceMember other : members.findByWorkspaceId(workspaceId)) {
+            if (!other.getUser().getId().equals(userId)) {
+                notificationService.notify(other.getUser(), membership.getWorkspace(),
+                        Notification.Type.DOCUMENT_SHARED,
+                        "New document in " + membership.getWorkspace().getName(),
+                        membership.getUser().getDisplayName() + " created \"" + trimmed + "\"",
+                        document.getId(), userId);
+            }
+        }
         return toDto(document);
     }
 
