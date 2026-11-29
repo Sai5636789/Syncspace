@@ -1,0 +1,86 @@
+<div class="board-page">
+  <header class="board-header">
+    <div>
+      <h1>Task Board</h1>
+      <p class="subtitle">Drag tasks between columns — changes appear for everyone instantly.</p>
+    </div>
+    <nav class="board-nav">
+      <a mat-button [routerLink]="['/workspaces', workspaceId(), 'chat']">Team Chat</a>
+      <a mat-button [routerLink]="['/workspaces', workspaceId(), 'documents']">Documents</a>
+      <a mat-button [routerLink]="['/dashboard']">Dashboard</a>
+    </nav>
+  </header>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="notice" role="status">{{ notice() }}</p>
+  }
+
+  <mat-card class="create-card">
+    <form [formGroup]="createForm" (ngSubmit)="createTask()" class="create-form">
+      <mat-form-field appearance="outline" class="title-field">
+        <mat-label>New task title</mat-label>
+        <input matInput formControlName="title" placeholder="What needs doing?" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Priority</mat-label>
+        <mat-select formControlName="priority">
+          @for (priority of priorities; track priority) {
+            <mat-option [value]="priority">{{ priority }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Assignee</mat-label>
+        <mat-select formControlName="assigneeId">
+          <mat-option value="">Unassigned</mat-option>
+          @for (member of members(); track member.userId) {
+            <mat-option [value]="member.userId">{{ member.displayName }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Due date</mat-label>
+        <input matInput type="date" formControlName="dueDate" />
+      </mat-form-field>
+      <button mat-raised-button color="primary" type="submit" [disabled]="createForm.invalid || creating()">
+        Add task
+      </button>
+    </form>
+  </mat-card>
+
+  @if (loading()) {
+    <p>Loading board…</p>
+  } @else {
+    <div class="board" cdkDropListGroup>
+      @for (column of columns; track column.status) {
+        <section class="column">
+          <h2>{{ column.label }} <span class="count">({{ tasksFor(column.status).length }})</span></h2>
+          <div
+            class="task-list"
+            cdkDropList
+            [cdkDropListData]="tasksFor(column.status)"
+            (cdkDropListDropped)="drop($event, column.status)"
+          >
+            @for (task of tasksFor(column.status); track task.id) {
+              <mat-card class="task-card" cdkDrag [cdkDragData]="task" (click)="editTask(task)">
+                <mat-card-title>{{ task.title }}</mat-card-title>
+                <mat-card-content>
+                  <span class="priority priority-{{ task.priority }}">{{ task.priority }}</span>
+                  <span class="assignee">{{ assigneeName(task) }}</span>
+                  @if (task.dueDate) {
+                    <span class="due" [class.overdue]="isOverdue(task)">Due {{ task.dueDate }}</span>
+                  }
+                </mat-card-content>
+              </mat-card>
+            } @empty {
+              <p class="empty-column">Drop tasks here</p>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  }
+</div>

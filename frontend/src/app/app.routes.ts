@@ -15,6 +15,14 @@ export const routes: Routes = [
   { path: 'workspaces/:id/chat', component: ChatComponent, canActivate: [authGuard] },
   { path: 'workspaces/:id/documents', component: DocumentsComponent, canActivate: [authGuard] },
   {
+    path: 'workspaces/:id/board',
+    // Lazy-loaded like the editor: CDK drag-drop + dialog + select stay
+    // out of the initial bundle; the board is only needed on this route.
+    loadComponent: () =>
+      import('./pages/kanban/kanban.component').then((module) => module.KanbanComponent),
+    canActivate: [authGuard],
+  },
+  {
     path: 'workspaces/:id/documents/:documentId',
     // Lazy-loaded: TipTap + ProseMirror + Yjs are ~0.5 MB and only the
     // editor needs them, so they stay out of the initial bundle.

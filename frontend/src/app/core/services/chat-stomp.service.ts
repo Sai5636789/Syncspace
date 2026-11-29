@@ -51,6 +51,7 @@ function newClientMessageId(): string {
  * missed messages from REST. Incoming events are deduplicated by eventId.
  * While connected, the service heartbeats presence every
  * PRESENCE_HEARTBEAT_MS and tracks live presence in the `presence` signal.
+ * The same connection carries chat, typing, presence, and task events.
  */
 @Injectable({ providedIn: 'root' })
 export class ChatStompService {
@@ -69,6 +70,8 @@ export class ChatStompService {
   readonly presence = signal<Readonly<Record<string, PresenceState>>>({});
   /** MESSAGE_CREATED / MESSAGE_UPDATED / MESSAGE_DELETED envelopes, deduplicated by eventId. */
   readonly messageEvents$ = new Subject<WsEnvelope>();
+  /** TASK_CREATED / TASK_UPDATED / TASK_DELETED envelopes, deduplicated by eventId. */
+  readonly taskEvents$ = new Subject<WsEnvelope>();
   /** Emitted on every successful reconnect, after re-subscribing. */
   readonly reconnected$ = new Subject<void>();
 
@@ -292,6 +295,9 @@ export class ChatStompService {
       client.subscribe(`/topic/workspaces/${workspaceId}/presence`, (message) =>
         this.handlePresenceFrame(message),
       ),
+      client.subscribe(`/topic/workspaces/${workspaceId}/tasks`, (message) =>
+        this.handleTaskFrame(message),
+      ),
     );
   }
 
@@ -310,6 +316,23 @@ export class ChatStompService {
       this.seenEventIds.clear();
     }
     this.messageEvents$.next(envelope);
+  }
+
+  private handleTaskFrame(frame: IMessage): void {
+    let envelope: WsEnvelope;
+    try {
+      envelope = JSON.parse(frame.body) as WsEnvelope;
+    } catch {
+      return;
+    }
+    if (!envelope.eventId || this.seenEventIds.has(envelope.eventId)) {
+      return;
+    }
+    this.seenEventIds.add(envelope.eventId);
+    if (this.seenEventIds.size > 2000) {
+      this.seenEventIds.clear();
+    }
+    this.taskEvents$.next(envelope);
   }
 
   private handleTypingFrame(frame: IMessage): void {

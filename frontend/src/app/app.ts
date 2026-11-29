@@ -25,10 +25,8 @@ export class App {
 
   constructor(health: HealthService) {
     health.checkBackend().subscribe((result) => this.backendOk.set(result !== null));
-    const restored = this.auth.restoreSession();
-    if (restored) {
-      restored.subscribe({ error: () => undefined });
-    }
+    // Session restore runs in the APP_INITIALIZER (see app.config.ts),
+    // before the first navigation — not here, where it raced the guard.
   }
 
   protected logout(): void {

@@ -49,6 +49,9 @@
               <a mat-button color="primary" [routerLink]="['/workspaces', workspace.id, 'documents']">
                 Documents
               </a>
+              <a mat-button color="primary" [routerLink]="['/workspaces', workspace.id, 'board']">
+                Task Board
+              </a>
               @if (workspace.role !== 'OWNER') {
                 <button mat-button color="warn" (click)="leave(workspace)">Leave</button>
               }
