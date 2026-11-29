@@ -1,0 +1,272 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: tests/load/websocket.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 100 max VUs, 1m20s max duration (incl. graceful stop):
+              * websocket_load: Up to 100 looping VUs for 1m10s over 3 stages (gracefulRampDown: 10s, gracefulStop: 30s)
+
+
+running (0m01.0s), 004/100 VUs, 0 complete and 0 interrupted iterations
+websocket_load   [   1% ] 004/100 VUs  0m01.0s/1m10.0s
+
+running (0m02.0s), 009/100 VUs, 4 complete and 0 interrupted iterations
+websocket_load   [   3% ] 009/100 VUs  0m02.0s/1m10.0s
+
+running (0m03.0s), 014/100 VUs, 13 complete and 0 interrupted iterations
+websocket_load   [   4% ] 014/100 VUs  0m03.0s/1m10.0s
+
+running (0m04.0s), 019/100 VUs, 27 complete and 0 interrupted iterations
+websocket_load   [   6% ] 019/100 VUs  0m04.0s/1m10.0s
+
+running (0m05.0s), 024/100 VUs, 46 complete and 0 interrupted iterations
+websocket_load   [   7% ] 024/100 VUs  0m05.0s/1m10.0s
+
+running (0m06.0s), 029/100 VUs, 70 complete and 0 interrupted iterations
+websocket_load   [   9% ] 029/100 VUs  0m06.0s/1m10.0s
+
+running (0m07.0s), 034/100 VUs, 99 complete and 0 interrupted iterations
+websocket_load   [  10% ] 034/100 VUs  0m07.0s/1m10.0s
+
+running (0m08.0s), 039/100 VUs, 133 complete and 0 interrupted iterations
+websocket_load   [  11% ] 039/100 VUs  0m08.0s/1m10.0s
+
+running (0m09.0s), 044/100 VUs, 172 complete and 0 interrupted iterations
+websocket_load   [  13% ] 044/100 VUs  0m09.0s/1m10.0s
+
+running (0m10.0s), 049/100 VUs, 216 complete and 0 interrupted iterations
+websocket_load   [  14% ] 049/100 VUs  0m10.0s/1m10.0s
+
+running (0m11.0s), 054/100 VUs, 265 complete and 0 interrupted iterations
+websocket_load   [  16% ] 054/100 VUs  0m11.0s/1m10.0s
+
+running (0m12.0s), 059/100 VUs, 319 complete and 0 interrupted iterations
+websocket_load   [  17% ] 059/100 VUs  0m12.0s/1m10.0s
+
+running (0m13.0s), 064/100 VUs, 378 complete and 0 interrupted iterations
+websocket_load   [  19% ] 064/100 VUs  0m13.0s/1m10.0s
+
+running (0m14.0s), 069/100 VUs, 442 complete and 0 interrupted iterations
+websocket_load   [  20% ] 069/100 VUs  0m14.0s/1m10.0s
+
+running (0m15.0s), 074/100 VUs, 511 complete and 0 interrupted iterations
+websocket_load   [  21% ] 074/100 VUs  0m15.0s/1m10.0s
+
+running (0m16.0s), 079/100 VUs, 583 complete and 0 interrupted iterations
+websocket_load   [  23% ] 079/100 VUs  0m16.0s/1m10.0s
+
+running (0m17.0s), 084/100 VUs, 662 complete and 0 interrupted iterations
+websocket_load   [  24% ] 084/100 VUs  0m17.0s/1m10.0s
+
+running (0m18.0s), 089/100 VUs, 746 complete and 0 interrupted iterations
+websocket_load   [  26% ] 089/100 VUs  0m18.0s/1m10.0s
+
+running (0m19.0s), 094/100 VUs, 833 complete and 0 interrupted iterations
+websocket_load   [  27% ] 094/100 VUs  0m19.0s/1m10.0s
+
+running (0m20.0s), 099/100 VUs, 926 complete and 0 interrupted iterations
+websocket_load   [  29% ] 099/100 VUs  0m20.0s/1m10.0s
+
+running (0m21.0s), 100/100 VUs, 1023 complete and 0 interrupted iterations
+websocket_load   [  30% ] 100/100 VUs  0m21.0s/1m10.0s
+
+running (0m22.0s), 100/100 VUs, 1123 complete and 0 interrupted iterations
+websocket_load   [  31% ] 100/100 VUs  0m22.0s/1m10.0s
+
+running (0m23.0s), 100/100 VUs, 1222 complete and 0 interrupted iterations
+websocket_load   [  33% ] 100/100 VUs  0m23.0s/1m10.0s
+
+running (0m24.0s), 100/100 VUs, 1320 complete and 0 interrupted iterations
+websocket_load   [  34% ] 100/100 VUs  0m24.0s/1m10.0s
+
+running (0m25.0s), 100/100 VUs, 1417 complete and 0 interrupted iterations
+websocket_load   [  36% ] 100/100 VUs  0m25.0s/1m10.0s
+
+running (0m26.0s), 100/100 VUs, 1514 complete and 0 interrupted iterations
+websocket_load   [  37% ] 100/100 VUs  0m26.0s/1m10.0s
+
+running (0m27.0s), 100/100 VUs, 1614 complete and 0 interrupted iterations
+websocket_load   [  39% ] 100/100 VUs  0m27.0s/1m10.0s
+
+running (0m28.0s), 100/100 VUs, 1705 complete and 0 interrupted iterations
+websocket_load   [  40% ] 100/100 VUs  0m28.0s/1m10.0s
+
+running (0m29.0s), 100/100 VUs, 1805 complete and 0 interrupted iterations
+websocket_load   [  41% ] 100/100 VUs  0m29.0s/1m10.0s
+
+running (0m30.0s), 100/100 VUs, 1900 complete and 0 interrupted iterations
+websocket_load   [  43% ] 100/100 VUs  0m30.0s/1m10.0s
+
+running (0m31.0s), 100/100 VUs, 1999 complete and 0 interrupted iterations
+websocket_load   [  44% ] 100/100 VUs  0m31.0s/1m10.0s
+
+running (0m32.0s), 100/100 VUs, 2099 complete and 0 interrupted iterations
+websocket_load   [  46% ] 100/100 VUs  0m32.0s/1m10.0s
+
+running (0m33.0s), 100/100 VUs, 2196 complete and 0 interrupted iterations
+websocket_load   [  47% ] 100/100 VUs  0m33.0s/1m10.0s
+
+running (0m34.0s), 100/100 VUs, 2295 complete and 0 interrupted iterations
+websocket_load   [  49% ] 100/100 VUs  0m34.0s/1m10.0s
+
+running (0m35.0s), 100/100 VUs, 2395 complete and 0 interrupted iterations
+websocket_load   [  50% ] 100/100 VUs  0m35.0s/1m10.0s
+
+running (0m36.0s), 100/100 VUs, 2480 complete and 0 interrupted iterations
+websocket_load   [  51% ] 100/100 VUs  0m36.0s/1m10.0s
+
+running (0m37.0s), 100/100 VUs, 2579 complete and 0 interrupted iterations
+websocket_load   [  53% ] 100/100 VUs  0m37.0s/1m10.0s
+
+running (0m38.0s), 100/100 VUs, 2675 complete and 0 interrupted iterations
+websocket_load   [  54% ] 100/100 VUs  0m38.0s/1m10.0s
+
+running (0m39.0s), 100/100 VUs, 2774 complete and 0 interrupted iterations
+websocket_load   [  56% ] 100/100 VUs  0m39.0s/1m10.0s
+
+running (0m40.0s), 100/100 VUs, 2874 complete and 0 interrupted iterations
+websocket_load   [  57% ] 100/100 VUs  0m40.0s/1m10.0s
+
+running (0m41.0s), 100/100 VUs, 2972 complete and 0 interrupted iterations
+websocket_load   [  59% ] 100/100 VUs  0m41.0s/1m10.0s
+
+running (0m42.0s), 100/100 VUs, 3072 complete and 0 interrupted iterations
+websocket_load   [  60% ] 100/100 VUs  0m42.0s/1m10.0s
+
+running (0m43.0s), 100/100 VUs, 3172 complete and 0 interrupted iterations
+websocket_load   [  61% ] 100/100 VUs  0m43.0s/1m10.0s
+
+running (0m44.0s), 100/100 VUs, 3259 complete and 0 interrupted iterations
+websocket_load   [  63% ] 100/100 VUs  0m44.0s/1m10.0s
+
+running (0m45.0s), 100/100 VUs, 3358 complete and 0 interrupted iterations
+websocket_load   [  64% ] 100/100 VUs  0m45.0s/1m10.0s
+
+running (0m46.0s), 100/100 VUs, 3446 complete and 0 interrupted iterations
+websocket_load   [  66% ] 100/100 VUs  0m46.0s/1m10.0s
+
+running (0m47.0s), 100/100 VUs, 3546 complete and 0 interrupted iterations
+websocket_load   [  67% ] 100/100 VUs  0m47.0s/1m10.0s
+
+running (0m48.0s), 100/100 VUs, 3646 complete and 0 interrupted iterations
+websocket_load   [  69% ] 100/100 VUs  0m48.0s/1m10.0s
+
+running (0m49.0s), 100/100 VUs, 3721 complete and 0 interrupted iterations
+websocket_load   [  70% ] 100/100 VUs  0m49.0s/1m10.0s
+
+running (0m50.0s), 100/100 VUs, 3818 complete and 0 interrupted iterations
+websocket_load   [  71% ] 100/100 VUs  0m50.0s/1m10.0s
+
+running (0m51.0s), 100/100 VUs, 3918 complete and 0 interrupted iterations
+websocket_load   [  73% ] 100/100 VUs  0m51.0s/1m10.0s
+
+running (0m52.0s), 100/100 VUs, 4018 complete and 0 interrupted iterations
+websocket_load   [  74% ] 100/100 VUs  0m52.0s/1m10.0s
+
+running (0m53.0s), 100/100 VUs, 4112 complete and 0 interrupted iterations
+websocket_load   [  76% ] 100/100 VUs  0m53.0s/1m10.0s
+
+running (0m54.0s), 100/100 VUs, 4200 complete and 0 interrupted iterations
+websocket_load   [  77% ] 100/100 VUs  0m54.0s/1m10.0s
+
+running (0m55.0s), 100/100 VUs, 4300 complete and 0 interrupted iterations
+websocket_load   [  79% ] 100/100 VUs  0m55.0s/1m10.0s
+
+running (0m56.0s), 100/100 VUs, 4385 complete and 0 interrupted iterations
+websocket_load   [  80% ] 100/100 VUs  0m56.0s/1m10.0s
+
+running (0m57.0s), 100/100 VUs, 4481 complete and 0 interrupted iterations
+websocket_load   [  81% ] 100/100 VUs  0m57.0s/1m10.0s
+
+running (0m58.0s), 100/100 VUs, 4576 complete and 0 interrupted iterations
+websocket_load   [  83% ] 100/100 VUs  0m58.0s/1m10.0s
+
+running (0m59.0s), 100/100 VUs, 4672 complete and 0 interrupted iterations
+websocket_load   [  84% ] 100/100 VUs  0m59.0s/1m10.0s
+
+running (1m00.0s), 100/100 VUs, 4767 complete and 0 interrupted iterations
+websocket_load   [  86% ] 100/100 VUs  1m00.0s/1m10.0s
+
+running (1m01.0s), 097/100 VUs, 4865 complete and 0 interrupted iterations
+websocket_load   [  87% ] 097/100 VUs  1m01.0s/1m10.0s
+
+running (1m02.0s), 085/100 VUs, 4962 complete and 0 interrupted iterations
+websocket_load   [  89% ] 085/100 VUs  1m02.0s/1m10.0s
+
+running (1m03.0s), 077/100 VUs, 5046 complete and 0 interrupted iterations
+websocket_load   [  90% ] 077/100 VUs  1m03.0s/1m10.0s
+
+running (1m04.0s), 068/100 VUs, 5121 complete and 0 interrupted iterations
+websocket_load   [  91% ] 068/100 VUs  1m04.0s/1m10.0s
+
+running (1m05.0s), 056/100 VUs, 5187 complete and 0 interrupted iterations
+websocket_load   [  93% ] 056/100 VUs  1m05.0s/1m10.0s
+
+running (1m06.0s), 046/100 VUs, 5243 complete and 0 interrupted iterations
+websocket_load   [  94% ] 046/100 VUs  1m06.0s/1m10.0s
+
+running (1m07.0s), 035/100 VUs, 5289 complete and 0 interrupted iterations
+websocket_load   [  96% ] 035/100 VUs  1m07.0s/1m10.0s
+
+running (1m08.0s), 026/100 VUs, 5324 complete and 0 interrupted iterations
+websocket_load   [  97% ] 026/100 VUs  1m08.0s/1m10.0s
+
+running (1m09.0s), 015/100 VUs, 5350 complete and 0 interrupted iterations
+websocket_load   [  99% ] 015/100 VUs  1m09.0s/1m10.0s
+
+running (1m10.0s), 005/100 VUs, 5365 complete and 0 interrupted iterations
+websocket_load   [ 100% ] 005/100 VUs  1m10.0s/1m10.0s
+
+
+  █ THRESHOLDS 
+
+    ws_connect_failed
+    ✓ 'rate<0.05' rate=0/s
+
+    ws_message_delivery
+    ✓ 'p(95)<1000' p(95)=87
+
+    ws_send_failed
+    ✓ 'rate<0.01' rate=0/s
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 5370    75.995355/s
+    checks_succeeded...: 100.00% 5370 out of 5370
+    checks_failed......: 0.00%   0 out of 5370
+
+    ✓ websocket connected
+
+    EXECUTION
+    iteration_duration....: avg=1.03s    min=1s     med=1.01s   max=1.47s    p(90)=1.08s   p(95)=1.11s  
+    iterations............: 5370   75.995355/s
+    vus...................: 5      min=4        max=100
+    vus_max...............: 100    min=100      max=100
+
+    NETWORK
+    data_received.........: 16 MB  231 kB/s
+    data_sent.............: 6.4 MB 91 kB/s
+
+    WEBSOCKET
+    ws_connect_failed.....: 0      0/s
+    ws_connecting.........: avg=5.79ms   min=1.02ms med=2.37ms  max=181.24ms p(90)=9.14ms  p(95)=20.09ms
+    ws_message_delivery...: avg=18.66108 min=3      med=7       max=274      p(90)=58      p(95)=87     
+    ws_msgs_received......: 18678  264.327978/s
+    ws_msgs_sent..........: 16110  227.986065/s
+    ws_send_failed........: 0      0/s
+    ws_session_duration...: avg=29.77ms  min=6.06ms med=11.39ms max=472.58ms p(90)=84.98ms p(95)=110.7ms
+    ws_sessions...........: 5370   75.995355/s
+
+
+
+
+running (1m10.7s), 000/100 VUs, 5370 complete and 0 interrupted iterations
+websocket_load ✓ [ 100% ] 000/100 VUs  1m10s

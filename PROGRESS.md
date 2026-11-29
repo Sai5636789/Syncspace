@@ -503,14 +503,48 @@ Final verification on the merged tree (Nov 29, 2026):
   "Launch plan" document with 19 Yjs updates, dashboard counts
   (2 members, 1 document, 1 pending, 1 completed, 3 activity rows),
   and the board rendered both tasks in the browser.
-- **k6 load test: NOT MEASURED.** k6 v2.4.0 is installed and
-  `tests/load/websocket.js` is written (STOMP connect + subscribe +
-  one message round trip per VU; run with `VUS=10|50|100`, see the
-  script header). The 10-VU run started and was progressing (16
-  iterations complete by 20 s, 0 interrupted) but was terminated at
-  ~20 s when the run's approval timed out; the 50- and 100-VU runs
-  never started. **No load numbers are recorded — do not quote any.**
-  Re-running needs Sai's go-ahead.
+- **k6 load test: MEASURED Nov 29, 2026 (retry after Sai's go-ahead).**
+  k6 v2.4.0, `tests/load/websocket.js` (STOMP connect + subscribe + one
+  chat-message round trip per VU; 20 s ramp, 40 s hold, 10 s ramp-down).
+  Each run used a fresh JWT for a real member (`k6load@example.com`,
+  OWNER of workspace "Load Test", seeded `general` channel). All three
+  levels ran detached to completion on the Day 4 tree; all thresholds
+  passed (`ws_message_delivery p(95)<1000`, `ws_connect_failed
+  rate<0.05`, `ws_send_failed rate<0.01`). Raw logs:
+  `tests/load/results/k6-10vu-v3.log`, `k6-50vu.log`, `k6-100vu.log`.
+  | VUs | iterations (0 interrupted) | throughput | delivery avg / med / p95 / max | connect avg / p95 | send failures |
+  |----|---------------------------|------------|--------------------------------|-------------------|---------------|
+  | 10 | 544 (7.8/s) | 7.8 it/s | 8.8 / 8 / 14 / 119 ms | 2.8 / 4.0 ms | 0 |
+  | 50 | 2,737 (38.7/s) | 38.7 it/s | 7.5 / 6 / 14 / 85 ms | 2.8 / 5.0 ms | 0 |
+  | 100 | 5,370 (76.0/s) | 76.0 it/s | 18.7 / 7 / 87 / 274 ms | 5.8 / 20.1 ms | 0 |
+  Checks 100% at every level (5,370/5,370 at 100 VU); connect failures
+  0 at every level. Messages persisted in PostgreSQL exactly match the
+  iteration counts (544 + 2,737 + 5,370 = 8,651 rows in the test
+  channel). Backend CPU sampled mid-run: ~2% (10 VU), ~3% (50 VU),
+  ~5% (100 VU); load average stayed under 0.8. Note the tail
+  degradation at 100 VU (delivery p95 14 ms → 87 ms, max 274 ms):
+  all VUs subscribe to the same topic, so each broadcast fans out to
+  ~100 subscribers — expected, and still far inside the 1,000 ms
+  threshold. Reconnect behavior was not stressed beyond the scenario
+  (sessions close on echo; no reconnects occurred — 0 interrupted
+  iterations at every level).
+- Three script bugs were found and fixed during the retry (all in
+  `tests/load/websocket.js`, uncommitted, header comments record
+  them): (1) the message was sent inside a `socket.setTimeout(...,
+  3000)` callback, but k6 closes the socket when that timeout fires,
+  so sessions always ended at 3 s and no echo was ever measured;
+  (2) the CONNECT frame carried only the `Authorization` header —
+  Spring's STOMP handler silently drops a CONNECT with no
+  `accept-version` header (verified by a Node A/B probe:
+  Authorization-only CONNECT → no reply in 6 s; same frame plus
+  `accept-version` + `heart-beat` → CONNECTED in ~10 ms; the HTTP
+  Authorization header on the upgrade was ruled out as a cause);
+  (3) the idempotency key was `k6-<vu>-<timestamp>`, not a UUID, so
+  the server rejected every SEND (VALIDATION_FAILED on
+  `/user/queue/errors`, which the script never subscribed to) and
+  nothing was persisted. The earlier failed-attempt logs
+  (`k6-10vu.log`, `k6-10vu-fixed.log`, `k6-10vu-v2.log`) document
+  these failures — do not quote numbers from them.
 - Real bug found by the E2E and fixed in this slice: creating a task
   showed the card **twice** in the creator's board while the database
   held one row. Cause: the `TASK_CREATED` broadcast can arrive before
@@ -527,7 +561,7 @@ Final verification on the merged tree (Nov 29, 2026):
   new tab after closing Ben's page must log in again; the spec does
   that instead of assuming the session survives.
 - Not verified live in this VM: `docker compose up` (containers
-  blocked), multi-instance Redis fan-out, k6 load numbers (see above).
+  blocked), multi-instance Redis fan-out.
 
 ## Architecture decisions
 
