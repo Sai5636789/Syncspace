@@ -5,6 +5,7 @@ import com.syncspace.auth.User;
 import com.syncspace.auth.UserRepository;
 import com.syncspace.common.ForbiddenException;
 import com.syncspace.common.NotFoundException;
+import com.syncspace.notifications.NotificationService;
 import com.syncspace.realtime.RealtimeEvent;
 import com.syncspace.realtime.RealtimeEventPublisher;
 import com.syncspace.workspace.Workspace;
@@ -48,6 +49,9 @@ class TaskServiceTest {
     private UserRepository users;
 
     @Mock
+    private NotificationService notificationService;
+
+    @Mock
     private RealtimeEventPublisher publisher;
 
     private TaskService service;
@@ -60,7 +64,7 @@ class TaskServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new TaskService(tasks, activity, members, users, publisher,
+        service = new TaskService(tasks, activity, members, users, notificationService, publisher,
                 new ObjectMapper().findAndRegisterModules());
         owner = user("owner@example.com", "Owner");
         member = user("member@example.com", "Member");

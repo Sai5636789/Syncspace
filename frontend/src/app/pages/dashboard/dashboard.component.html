@@ -63,6 +63,37 @@
   </mat-card>
 
   @if (selected()) {
+    @if (stats(); as stats) {
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title>{{ selected()?.name }} — overview</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <ul class="stats-list">
+            <li>{{ stats.memberCount }} members ({{ stats.onlineCount }} online)</li>
+            <li>{{ stats.documentCount }} documents ({{ stats.activeDocumentCount }} active in the last 7 days)</li>
+            <li>
+              {{ stats.pendingTasks }} tasks pending, {{ stats.completedTasks }} completed —
+              To Do {{ stats.tasksByStatus.TODO }}, In Progress {{ stats.tasksByStatus.IN_PROGRESS }},
+              In Review {{ stats.tasksByStatus.IN_REVIEW }}, Completed {{ stats.tasksByStatus.COMPLETED }}
+            </li>
+          </ul>
+          <h3>Recent activity</h3>
+          @if (stats.recentActivity.length === 0) {
+            <p>No task activity yet.</p>
+          } @else {
+            <ul class="activity-list">
+              @for (entry of stats.recentActivity; track entry.id) {
+                <li>
+                  {{ entry.actorDisplayName ?? 'Someone' }} — {{ entry.action }}:
+                  {{ entry.taskTitle }}
+                </li>
+              }
+            </ul>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
     <mat-card>
       <mat-card-header>
         <mat-card-title>{{ selected()?.name }} — members</mat-card-title>

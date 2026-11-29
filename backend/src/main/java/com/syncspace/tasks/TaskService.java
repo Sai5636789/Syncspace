@@ -5,6 +5,8 @@ import com.syncspace.auth.User;
 import com.syncspace.auth.UserRepository;
 import com.syncspace.common.ForbiddenException;
 import com.syncspace.common.NotFoundException;
+import com.syncspace.notifications.Notification;
+import com.syncspace.notifications.NotificationService;
 import com.syncspace.realtime.RealtimeEvent;
 import com.syncspace.realtime.RealtimeEventPublisher;
 import com.syncspace.workspace.Workspace;
@@ -48,6 +50,7 @@ public class TaskService {
     private final TaskActivityRepository activity;
     private final WorkspaceMemberRepository members;
     private final UserRepository users;
+    private final NotificationService notificationService;
     private final RealtimeEventPublisher publisher;
     private final ObjectMapper objectMapper;
 
@@ -56,12 +59,14 @@ public class TaskService {
             TaskActivityRepository activity,
             WorkspaceMemberRepository members,
             UserRepository users,
+            NotificationService notificationService,
             RealtimeEventPublisher publisher,
             ObjectMapper objectMapper) {
         this.tasks = tasks;
         this.activity = activity;
         this.members = members;
         this.users = users;
+        this.notificationService = notificationService;
         this.publisher = publisher;
         this.objectMapper = objectMapper;
     }
@@ -89,6 +94,13 @@ public class TaskService {
         task.setDueDate(dueDate);
         Task saved = tasks.save(task);
         activity.save(new TaskActivity(saved, membership.getUser(), TaskActivity.CREATED, Map.of()));
+        if (assignee != null && !assignee.getId().equals(userId)) {
+            notificationService.notify(assignee, membership.getWorkspace(),
+                    Notification.Type.TASK_ASSIGNED,
+                    "Task assigned to you",
+                    membership.getUser().getDisplayName() + " assigned you \"" + saved.getTitle() + "\"",
+                    saved.getId(), userId);
+        }
         TaskDto dto = toDto(saved);
         publishAfterCommit(RealtimeEvent.create("TASK_CREATED", workspaceId,
                 saved.getId(), userId, saved.getVersion(), Map.of("task", toPayloadMap(dto))), "tasks");
@@ -160,6 +172,24 @@ public class TaskService {
             details = Map.of();
         }
         activity.save(new TaskActivity(saved, membership.getUser(), action, details));
+        UUID newAssigneeId = saved.getAssignee() == null ? null : saved.getAssignee().getId();
+        boolean assigneeChanged = !Objects.equals(newAssigneeId, oldAssigneeId);
+        if (assigneeChanged && saved.getAssignee() != null && !newAssigneeId.equals(userId)) {
+            notificationService.notify(saved.getAssignee(), saved.getWorkspace(),
+                    Notification.Type.TASK_ASSIGNED,
+                    "Task assigned to you",
+                    membership.getUser().getDisplayName() + " assigned you \"" + saved.getTitle() + "\"",
+                    saved.getId(), userId);
+        } else if (status != null && status != oldStatus
+                && saved.getAssignee() != null && !newAssigneeId.equals(userId)) {
+            notificationService.notify(saved.getAssignee(), saved.getWorkspace(),
+                    Notification.Type.TASK_STATUS,
+                    "Task moved to " + saved.getStatus().name().replace('_', ' '),
+                    membership.getUser().getDisplayName() + " moved \"" + saved.getTitle()
+                            + "\" from " + oldStatus.name().replace('_', ' ')
+                            + " to " + saved.getStatus().name().replace('_', ' '),
+                    saved.getId(), userId);
+        }
         TaskDto dto = toDto(saved);
         publishAfterCommit(RealtimeEvent.create("TASK_UPDATED", saved.getWorkspace().getId(),
                 saved.getId(), userId, saved.getVersion(), Map.of("task", toPayloadMap(dto))), "tasks");

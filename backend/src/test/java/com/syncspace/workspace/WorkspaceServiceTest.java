@@ -4,6 +4,7 @@ import com.syncspace.auth.AuthService;
 import com.syncspace.auth.User;
 import com.syncspace.auth.UserRepository;
 import com.syncspace.common.ForbiddenException;
+import com.syncspace.notifications.NotificationService;
 import com.syncspace.common.NotFoundException;
 import com.syncspace.messaging.ChannelRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +45,9 @@ class WorkspaceServiceTest {
     @Mock
     private ChannelRepository channels;
 
+    @Mock
+    private NotificationService notificationService;
+
     private WorkspaceService service;
     private User owner;
     private User member;
@@ -51,7 +55,7 @@ class WorkspaceServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new WorkspaceService(workspaces, members, invitations, users, authService, channels, 72);
+        service = new WorkspaceService(workspaces, members, invitations, users, authService, channels, notificationService, 72);
         owner = user("owner@example.com");
         member = user("member@example.com");
         workspace = new Workspace("Team", "desc", owner);

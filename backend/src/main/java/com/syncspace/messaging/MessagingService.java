@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.syncspace.auth.User;
 import com.syncspace.common.ForbiddenException;
 import com.syncspace.common.NotFoundException;
+import com.syncspace.notifications.Notification;
+import com.syncspace.notifications.NotificationService;
 import com.syncspace.realtime.RealtimeEvent;
 import com.syncspace.realtime.RealtimeEventPublisher;
 import com.syncspace.workspace.WorkspaceMember;
@@ -50,6 +52,7 @@ public class MessagingService {
     private final MessageRepository messages;
     private final ChannelReadRepository channelReads;
     private final WorkspaceMemberRepository members;
+    private final NotificationService notificationService;
     private final RealtimeEventPublisher publisher;
     private final ObjectMapper objectMapper;
 
@@ -58,12 +61,14 @@ public class MessagingService {
             MessageRepository messages,
             ChannelReadRepository channelReads,
             WorkspaceMemberRepository members,
+            NotificationService notificationService,
             RealtimeEventPublisher publisher,
             ObjectMapper objectMapper) {
         this.channels = channels;
         this.messages = messages;
         this.channelReads = channelReads;
         this.members = members;
+        this.notificationService = notificationService;
         this.publisher = publisher;
         this.objectMapper = objectMapper;
     }
@@ -138,6 +143,7 @@ public class MessagingService {
                             channel, membership.getWorkspace(), membership.getUser(),
                             clientMessageId, body.trim()));
                     MessageDto dto = toDto(message);
+                    notifyMentions(message, membership);
                     publishAfterCommit(RealtimeEvent.create("MESSAGE_CREATED", workspaceId,
                             message.getId(), userId, 1,
                             Map.of("channelId", channelId.toString(), "message", toPayloadMap(dto))),
@@ -221,6 +227,33 @@ public class MessagingService {
     }
 
     // -- helpers -----------------------------------------------------------
+
+    /**
+     * "@displayName" mentions in a message notify the mentioned member
+     * (never the author, never twice for one message). Matching is a
+     * plain substring on "@" + display name — display names are unique
+     * enough in a workspace for this to be useful, and a false positive
+     * only ever sends a notification, never grants access.
+     */
+    private void notifyMentions(Message message, WorkspaceMember authorMembership) {
+        String body = message.getBody();
+        if (body == null || !body.contains("@")) {
+            return;
+        }
+        for (WorkspaceMember other : members.findByWorkspaceId(message.getWorkspace().getId())) {
+            User mentioned = other.getUser();
+            if (mentioned.getId().equals(authorMembership.getUser().getId())) {
+                continue;
+            }
+            if (body.contains("@" + mentioned.getDisplayName())) {
+                notificationService.notify(mentioned, message.getWorkspace(),
+                        Notification.Type.MENTION,
+                        authorMembership.getUser().getDisplayName() + " mentioned you",
+                        body.length() > 200 ? body.substring(0, 200) : body,
+                        message.getId(), authorMembership.getUser().getId());
+            }
+        }
+    }
 
     private long unreadCount(UUID channelId, UUID userId) {
         return channelReads.findById(new ChannelRead.ChannelReadId(userId, channelId))

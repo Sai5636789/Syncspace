@@ -5,6 +5,8 @@ import { of } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { Workspace, WorkspaceMember, WorkspaceService } from '../../core/services/workspace.service';
 import { PresenceService } from '../../core/services/presence.service';
+import { DashboardService } from '../../core/services/dashboard.service';
+import { DashboardStats } from '../../core/models/dashboard.model';
 import { PresenceMember } from '../../core/models/presence.model';
 import { DashboardComponent } from './dashboard.component';
 
@@ -43,6 +45,29 @@ describe('DashboardComponent', () => {
         {
           provide: PresenceService,
           useValue: { listPresence: () => of(presence) },
+        },
+        {
+          provide: DashboardService,
+          useValue: {
+            getDashboard: () =>
+              of({
+                workspaceId: 'ws-1',
+                memberCount: 2,
+                onlineCount: 1,
+                documentCount: 3,
+                activeDocumentCount: 2,
+                tasksByStatus: { TODO: 1, IN_PROGRESS: 1, IN_REVIEW: 0, COMPLETED: 2 },
+                completedTasks: 2,
+                pendingTasks: 2,
+                recentActivity: [
+                  {
+                    id: 'a-1', taskId: 't-1', taskTitle: 'Ship it', actorId: 'user-2',
+                    actorDisplayName: 'Ana', action: 'MOVED', details: null,
+                    createdAt: '2026-11-29T00:00:00Z',
+                  },
+                ],
+              } satisfies DashboardStats),
+          },
         },
       ],
     }).compileComponents();
@@ -116,5 +141,22 @@ describe('DashboardComponent', () => {
     expect(text).toContain('Ana');
     expect(text).toContain('Online');
     expect(text).toContain('Last seen');
+  });
+
+  it('shows real dashboard metrics for the selected workspace', async () => {
+    const fixture = await setup(workspaces);
+    const component = fixture.componentInstance as unknown as {
+      select: (workspace: Workspace) => void;
+    };
+    component.select(workspaces[0]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('2 members (1 online)');
+    expect(text).toContain('3 documents (2 active in the last 7 days)');
+    expect(text).toContain('2 tasks pending, 2 completed');
+    expect(text).toContain('Ana');
+    expect(text).toContain('MOVED');
+    expect(text).toContain('Ship it');
   });
 });

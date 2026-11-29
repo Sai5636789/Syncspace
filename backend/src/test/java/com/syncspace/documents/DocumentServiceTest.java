@@ -2,6 +2,7 @@ package com.syncspace.documents;
 
 import com.syncspace.auth.User;
 import com.syncspace.common.ForbiddenException;
+import com.syncspace.notifications.NotificationService;
 import com.syncspace.common.NotFoundException;
 import com.syncspace.realtime.RealtimeEvent;
 import com.syncspace.realtime.RealtimeEventPublisher;
@@ -40,6 +41,9 @@ class DocumentServiceTest {
     private WorkspaceMemberRepository members;
 
     @Mock
+    private NotificationService notificationService;
+
+    @Mock
     private RealtimeEventPublisher publisher;
 
     private DocumentService service;
@@ -53,7 +57,7 @@ class DocumentServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new DocumentService(documents, members, publisher);
+        service = new DocumentService(documents, members, notificationService, publisher);
         owner = user("owner@example.com");
         member = user("member@example.com");
         viewer = user("viewer@example.com");

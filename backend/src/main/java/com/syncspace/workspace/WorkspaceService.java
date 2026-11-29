@@ -8,6 +8,8 @@ import com.syncspace.common.InvalidCredentialsException;
 import com.syncspace.common.NotFoundException;
 import com.syncspace.messaging.Channel;
 import com.syncspace.messaging.ChannelRepository;
+import com.syncspace.notifications.Notification;
+import com.syncspace.notifications.NotificationService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +39,7 @@ public class WorkspaceService {
     private final UserRepository users;
     private final AuthService authService;
     private final ChannelRepository channels;
+    private final NotificationService notificationService;
     private final long invitationExpiryHours;
 
     public WorkspaceService(
@@ -46,6 +49,7 @@ public class WorkspaceService {
             UserRepository users,
             AuthService authService,
             ChannelRepository channels,
+            NotificationService notificationService,
             @Value("${syncspace.invitations.default-expiry-hours:72}") long invitationExpiryHours) {
         this.workspaces = workspaces;
         this.members = members;
@@ -53,6 +57,7 @@ public class WorkspaceService {
         this.users = users;
         this.authService = authService;
         this.channels = channels;
+        this.notificationService = notificationService;
         this.invitationExpiryHours = invitationExpiryHours;
     }
 
@@ -189,6 +194,14 @@ public class WorkspaceService {
                 sha256Hex(rawToken), role, Instant.now().plusSeconds(invitationExpiryHours * 3600));
         invitation.setRawTokenForResponse(rawToken);
         invitations.save(invitation);
+        // If the invited email belongs to a registered user, notify them
+        // in-app too (the invitation link itself is still the way in;
+        // unregistered invitees have no account to notify).
+        users.findByEmail(normalizedEmail).ifPresent(invited -> notificationService.notify(
+                invited, caller.getWorkspace(), Notification.Type.INVITATION,
+                "You've been invited to " + caller.getWorkspace().getName(),
+                caller.getUser().getDisplayName() + " invited you to join as " + role.name(),
+                caller.getWorkspace().getId(), userId));
         return toInvitationDto(invitation);
     }
 
