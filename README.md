@@ -22,6 +22,9 @@ advanced full-stack engineering and distributed systems concepts.
 - **Presence** — online/offline indicators, active collaborators, Redis TTL
   heartbeats.
 - **Notifications** — real-time, persistent, with unread counts.
+- **Dashboard** — real workspace metrics from persisted data only
+  (members, online users, active documents, tasks by status, recent
+  activity).
 
 ## Stack
 
@@ -45,7 +48,11 @@ docker compose -f infrastructure/docker-compose.yml up --build
 ```
 
 Open http://localhost — register an account, create a workspace, and invite a
-second user from another browser to collaborate live.
+second user to collaborate live. Invitations have no UI yet: create one with
+`POST /api/v1/workspaces/{id}/invitations` and hand the returned token to the
+second user, who accepts it with
+`POST /api/v1/workspaces/invitations/{token}/accept` (see
+`docs/api-contracts.md`).
 
 Two users on the same trusted local network: the second device opens
 `http://<host-machine-ip>` (port 80) — see `docs/architecture.md` for the
@@ -79,6 +86,39 @@ syncspace/
 ├── AGENTS.md               Engineering instructions (read before contributing)
 └── PROGRESS.md             Milestones, decisions, known issues
 ```
+
+## Testing
+
+```bash
+cd backend && ./mvnw test            # JUnit + Mockito, incl. integration tests
+cd frontend && npm test && npm run build
+cd collaboration-server && npm test
+```
+
+Playwright end-to-end (needs the full stack running — backend :8080,
+collaboration server :3001, frontend dev server :4200):
+
+```bash
+cd tests/e2e && npx playwright test --config playwright.config.ts
+# or: PLAYWRIGHT_BASE_URL=http://localhost:4200 npx playwright test
+```
+
+`specs/multi-user.spec.ts` runs the plan's two-user scenario: Ana and Ben
+in separate browser contexts register, join one workspace via invitation,
+edit the same document concurrently, exchange a chat message, move a task
+on the board, reconnect, and prove an unrelated user (Carol) cannot reach
+the workspace. `specs/landing.spec.ts` is the smoke test.
+
+k6 WebSocket load (needs a real member JWT, workspace, and channel — see
+the header of `tests/load/websocket.js`):
+
+```bash
+k6 run -e BASE_URL=http://localhost:8080 -e TOKEN=<jwt> \
+  -e WORKSPACE_ID=<uuid> -e CHANNEL_ID=<uuid> -e VUS=10 tests/load/websocket.js
+```
+
+Measured results are recorded in PROGRESS.md; nothing is claimed from a
+load run that did not happen.
 
 ## Documentation
 

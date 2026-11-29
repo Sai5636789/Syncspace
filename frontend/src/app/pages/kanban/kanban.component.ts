@@ -189,7 +189,10 @@ export class KanbanComponent implements OnInit, OnDestroy {
       })
       .subscribe({
         next: (task) => {
-          this.tasks.update((current) => [...current, task]);
+          // The TASK_CREATED broadcast for this task can arrive before the
+          // POST response; applyLocalUpdate dedupes by id so the task is
+          // never added twice (a blind append duplicated the card).
+          this.applyLocalUpdate(task);
           this.createForm.reset({ title: '', priority: 'MEDIUM', assigneeId: '', dueDate: '' });
           this.creating.set(false);
         },

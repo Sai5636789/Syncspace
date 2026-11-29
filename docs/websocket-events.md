@@ -64,12 +64,12 @@ Implemented: `MESSAGE_CREATED`,
 | `MESSAGE_SENT` | `{ status: "SENT" \| "DUPLICATE", message }` | Sent to the sender's `/user/queue/acknowledgements` after a chat send |
 | `MESSAGE_ACKNOWLEDGED` | `{ messageId, status: "ACKED" }` | Sent to `/user/queue/acknowledgements` after an `/ack` (best-effort, not persisted) |
 | `TYPING_STARTED` / `TYPING_STOPPED` | `{ channelId, userId, displayName }` | Typing indicator (ephemeral, not persisted) |
-| `TASK_CREATED` | `{ task }` | New task (planned — Kanban slice, not built yet) |
-| `TASK_UPDATED` | `{ task }` | Task edited/moved (payload carries new `version`) (planned — Kanban slice, not built yet) |
-| `TASK_DELETED` | `{ taskId }` | Task removed (planned — Kanban slice, not built yet) |
+| `TASK_CREATED` | `{ task }` | New task (broadcast after the DB commit) |
+| `TASK_UPDATED` | `{ task }` | Task edited/moved (payload carries new `version`) |
+| `TASK_DELETED` | `{ taskId }` | Task removed |
 | `PRESENCE_CHANGED` | `{ userId, status: "online" \| "offline", lastSeenAt }` | Presence update (presence slice). Broadcast only on a state transition; a heartbeat refreshes a per-session Redis key (TTL 45 s, client beats every 15 s). Going offline is detected by the STOMP disconnect listener (fast path) and by a 15 s TTL-expiry sweep (safety net for vanished connections). |
 | `DOCUMENT_UPDATED` | `{ documentId, title, updatedAt, version }` | Document metadata changed (content sync is Yjs); broadcast to `/topic/workspaces/{workspaceId}/documents` after the rename commits |
-| `NOTIFICATION_CREATED` | `{ notification }` | New notification for the user (planned — notifications slice, not built yet) |
+| `NOTIFICATION_CREATED` | `{ notification }` | New notification for the user; sent to that user's `/user/queue/notifications` after the notification row commits |
 | `MEMBER_JOINED` / `MEMBER_LEFT` / `MEMBER_ROLE_CHANGED` | `{ userId, role? }` | Membership change (planned, not built yet) |
 | `WORKSPACE_UPDATED` | `{ workspace }` | Workspace renamed / edited (planned, not built yet) |
 | `ERROR` | `{ code, message }` | Sent to `/user/queue/errors` |
@@ -87,17 +87,17 @@ Application (client → server) — `chat`, `typing`, `ack`, and
 ```
 
 Subscription (server → client) — `/messages`, `/typing`, `/presence`,
-and `/documents` topics are implemented; the others are planned and have no
-publisher yet:
+`/documents`, and `/tasks` topics are implemented; `/members` is planned
+and has no publisher yet:
 
 ```text
 /topic/workspaces/{workspaceId}/messages
 /topic/workspaces/{workspaceId}/typing
 /topic/workspaces/{workspaceId}/documents
 /topic/workspaces/{workspaceId}/presence     (presence slice: PRESENCE_CHANGED on transitions)
-/topic/workspaces/{workspaceId}/tasks        (planned — Kanban slice)
+/topic/workspaces/{workspaceId}/tasks        (TASK_CREATED / TASK_UPDATED / TASK_DELETED, after the DB commit)
 /topic/workspaces/{workspaceId}/members      (planned)
-/user/queue/notifications
+/user/queue/notifications                    (NOTIFICATION_CREATED, per user)
 /user/queue/acknowledgements
 /user/queue/errors
 ```
