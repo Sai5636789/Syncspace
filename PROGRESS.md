@@ -844,3 +844,26 @@ Final verification on the merged tree (Nov 29, 2026):
     Redis started bound to both 127.0.0.1 and ::1, Maven settings
     restored from `/home/hatch/.m2/settings.xml`. Recorded in
     Environment notes above.
+
+## Upgrade slice — Keycloak/OIDC, GraphQL, Jest, WS stress (Dec 22, 2026)
+
+- **Keycloak/OIDC (opt-in):** compose `oidc` profile service + realm import
+  (`infrastructure/keycloak/syncspace-realm.json`), backend OAuth2 resource
+  server behind the `oidc` Spring profile, `OidcJwtAuthenticationConverter`
+  mapping tokens to the existing UUID principal. Docs: `docs/oauth-oidc.md`.
+  Angular PKCE redirect wiring is NOT done yet — backend + realm only.
+- **GraphQL read API:** `POST /graphql`, schema in
+  `backend/src/main/resources/graphql/schema.graphqls`, resolvers delegate
+  to `WorkspaceService` (same membership checks as REST). Mutations stay REST.
+- **Jest:** pure-utility suite (`npm run test:jest`, `*.jest.ts`) alongside
+  Vitest component specs; `formatLastSeen` extracted to `core/utils`.
+- **WS stress:** `tests/load/ws-stress.mjs` (plain Node STOMP client,
+  complements the k6 script).
+- **Verification (build VM):** backend unit tests for the new code 7/7;
+  full backend suite 102 pass, 23 integration errors — all
+  `Connection to [::1]:5432 refused` (no PostgreSQL in this VM), not code
+  failures. Frontend build passes; Vitest 94/94; Jest 3/3. WS script
+  self-test (in-process echo, not backend numbers): 5 clients x 10
+  messages, 50/50 echoed. Compose YAML + realm JSON parse.
+  **Not verified here:** live Keycloak boot/token round-trip and
+  `docker compose up` (containers blocked in the VM) — developer machine.

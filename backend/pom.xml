@@ -50,6 +50,19 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
+        <!-- OAuth2 resource server: validates Keycloak-issued OIDC access
+             tokens when the `oidc` profile is active (docs/oauth-oidc.md).
+             Inert without that profile; local JWT auth is unchanged. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
+        <!-- GraphQL read API over the same workspace services as REST
+             (backend/src/main/resources/graphql/schema.graphqls). -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-graphql</artifactId>
+        </dependency>
 
         <!-- Persistence -->
         <dependency>

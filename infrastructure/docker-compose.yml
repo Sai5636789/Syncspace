@@ -50,6 +50,11 @@ services:
       JWT_ACCESS_TTL_MINUTES: ${JWT_ACCESS_TTL_MINUTES:-15}
       JWT_REFRESH_TTL_DAYS: ${JWT_REFRESH_TTL_DAYS:-7}
       COLLAB_SERVER_URL: http://collaboration-server:3001
+      # OIDC (only read when SPRING_PROFILES_ACTIVE includes `oidc`):
+      # issuer is the browser-facing URL Keycloak stamps into tokens;
+      # JWKS is fetched over the internal compose network.
+      OIDC_ISSUER_URI: ${OIDC_ISSUER_URI:-http://localhost:8081/realms/syncspace}
+      OIDC_JWK_SET_URI: ${OIDC_JWK_SET_URI:-http://keycloak:8080/realms/syncspace/protocol/openid-connect/certs}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     depends_on:
@@ -127,6 +132,29 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Keycloak (OIDC identity provider) — OPT-IN via the `oidc` profile:
+  #   docker compose -f infrastructure/docker-compose.yml --profile oidc up
+  # Without the profile the stack is unchanged (local JWT auth only).
+  # Realm `syncspace` is imported from ./keycloak/syncspace-realm.json on
+  # first start. Dev-only defaults below; override every secret outside
+  # local development. See docs/oauth-oidc.md.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: syncspace-keycloak
+    profiles: ["oidc"]
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin-dev-only}
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "${KEYCLOAK_PORT:-8081}:8080"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+      - keycloakdata:/opt/keycloak/data
+    restart: unless-stopped
+
 volumes:
   pgdata:
   redisdata:
+  keycloakdata:

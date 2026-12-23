@@ -11,6 +11,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 
 /**
  * Security configuration. Health, actuator, Swagger, and the auth endpoints
@@ -21,8 +23,19 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtFilter)
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtFilter,
+                                                   Environment environment)
             throws Exception {
+        // Opt-in OIDC: with the `oidc` profile the backend also accepts
+        // Keycloak-issued access tokens as an OAuth2 resource server
+        // (issuer from application-oidc.yml). The local JWT filter above
+        // ignores tokens it cannot parse, so both token types coexist;
+        // OidcJwtAuthenticationConverter maps the OIDC principal to the
+        // same UUID principal the REST controllers expect.
+        if (environment.acceptsProfiles(Profiles.of("oidc"))) {
+            http.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt
+                    .jwtAuthenticationConverter(new OidcJwtAuthenticationConverter())));
+        }
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

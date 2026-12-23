@@ -1,0 +1,16 @@
+# Opt-in OIDC profile: SPRING_PROFILES_ACTIVE=dev,oidc
+# The backend then also accepts Keycloak-issued access tokens (OAuth2
+# resource server). Without this profile nothing changes: local JWT
+# registration/login remains the only auth path. See docs/oauth-oidc.md.
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Must match the `iss` claim Keycloak puts in its tokens.
+          # Browser-facing issuer for the compose Keycloak (port 8081);
+          # in Docker the backend reaches Keycloak at keycloak:8080, so
+          # OIDC_JWK_SET_URI points at the internal JWKS endpoint while
+          # issuer validation still uses the public issuer string.
+          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8081/realms/syncspace}
+          jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8081/realms/syncspace/protocol/openid-connect/certs}
