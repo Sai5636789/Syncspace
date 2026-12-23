@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "module": "commonjs",
+    "target": "ES2022",
+    "types": [
+      "jest",
+      "node"
+    ],
+    "isolatedModules": true
+  },
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/**/*.jest.ts",
+    "src/app/core/utils/**/*.ts"
+  ]
+}

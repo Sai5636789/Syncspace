@@ -1,0 +1,45 @@
+# SyncSpace GraphQL read API (POST /graphql).
+#
+# Read-only slice over the same WorkspaceService the REST controllers use,
+# so membership/role authorization is identical: a workspace the caller is
+# not a member of resolves exactly like REST (NotFound -> GraphQL error),
+# never leaking existence. Mutations stay on REST for now.
+# Authentication: same Bearer token as REST (local JWT, or a Keycloak
+# OIDC token when the `oidc` profile is active).
+
+type Query {
+  "Workspaces the authenticated user is a member of."
+  myWorkspaces: [Workspace!]!
+
+  "One workspace by id; errors if the caller is not a member."
+  workspace(id: ID!): Workspace
+
+  "Members of a workspace the caller belongs to."
+  workspaceMembers(workspaceId: ID!): [WorkspaceMember!]!
+}
+
+type Workspace {
+  id: ID!
+  name: String!
+  description: String
+  ownerId: ID!
+  "The caller's role in this workspace."
+  role: WorkspaceRole!
+  createdAt: String!
+  updatedAt: String!
+}
+
+type WorkspaceMember {
+  userId: ID!
+  email: String!
+  displayName: String!
+  role: WorkspaceRole!
+  joinedAt: String!
+}
+
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  MEMBER
+  VIEWER
+}
